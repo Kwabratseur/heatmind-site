@@ -209,16 +209,18 @@ YOURS = """<script>
 """
 
 
-def front(lang, book, got):
+def front(lang, book, got, play):
     t = {k: v[lang] for k, v in T.items() if lang in v}
     up, version = "" if lang == "en" else "../", got[0]
     cat = f'<div class="poes">{(HERE / "static" / "cat.svg").read_text(encoding="utf-8")}</div>'
     ready = SITE["game_in_download"]
     chapters = "".join(f'<li><b>{c["id"]}</b><div><h3>{e(c["title"][lang])}</h3><p>{e(c["about"][lang])}</p></div></li>' for c in book["chapters"])
     other = f'<a href="{"nl/index.html" if lang == "en" else "../index.html"}" lang="{"nl" if lang == "en" else "en"}">{t["other"]}</a>'
+    start = f'<a class="btn" href="{up}play/index.html?lang={lang}">{t["play"]}</a>' if play else ""
+    small = f'<p class="klein">{t["play1"]}</p>' if play else ""
     body = f"""<header class="top"><b>{t["title"]}</b><a href="{up}wiki/index.html">{t["docs"]}</a><a href="{up}moprecont/index.html">{t["engine"]}</a>{other}</header>
 <main>
-<section class="hero"><div><h1>{t["title"]}</h1><p>{t["hero"]}</p><p>{t["hero2"]}</p><div class="row"><a class="btn" href="#download">{t["get"]}</a><a class="btn soft" href="#chapters">{t["what"]}</a></div></div>
+<section class="hero"><div><h1>{t["title"]}</h1><p>{t["hero"]}</p><p>{t["hero2"]}</p><div class="row">{start}<a class="btn{" soft" if play else ""}" href="#download">{t["get"]}</a><a class="btn soft" href="#chapters">{t["what"]}</a></div>{small}</div>
 <div class="shot">{cat}<div class="zegt">{t["says"]}</div><img src="{up}img/{lang}-play.webp" width="1700" height="996" alt="{t["alt1"]}"></div></section>
 <section class="band"><div class="two"><img src="{up}img/{lang}-battery.webp" width="1700" height="996" loading="lazy" alt="{t["alt2"]}"><div><h2>{t["learn"]}</h2><p>{t["learn1"]}</p><p>{t["learn2"]}</p></div></div></section>
 <section class="band deep" id="chapters"><h2>{t["chapters"]}</h2><ol class="ch">{chapters}</ol></section>
@@ -232,7 +234,7 @@ def front(lang, book, got):
 # ------------------------------------------------------------------ all of it
 def check(out):
     """Every link inside the site leads somewhere."""
-    pages = {p: p.read_text(encoding="utf-8") for p in out.rglob("*.html")}
+    pages = {p: p.read_text(encoding="utf-8") for p in out.rglob("*.html") if p.parent.name != "play"}     # the game makes its links itself
     ids = {p: set(re.findall(r'\bid="([^"]+)"', text)) for p, text in pages.items()}
     wrong = []
     for page, text in pages.items():
@@ -240,6 +242,7 @@ def check(out):
             if re.match(r"[a-z]+:", to):
                 continue
             path, _, part = html.unescape(to).partition("#")
+            path = path.partition("?")[0]
             goal = (page.parent / path).resolve() if path else page
             if not goal.is_file() or (part and goal in ids and part not in ids[goal]):
                 wrong.append(f"{page.relative_to(out)}: {to}")
@@ -262,15 +265,13 @@ def main():
     (out / ".nojekyll").touch()
     book, got = json.loads((args.game / "src" / "heatmind_game" / "data" / "missions.json").read_text(encoding="utf-8")), release()
     (out / "nl").mkdir()
-    (out / "index.html").write_text(front("en", book, got), encoding="utf-8")
-    (out / "nl" / "index.html").write_text(front("nl", book, got), encoding="utf-8")
+    (out / "index.html").write_text(front("en", book, got, args.play), encoding="utf-8")
+    (out / "nl" / "index.html").write_text(front("nl", book, got, args.play), encoding="utf-8")
     wiki(out, args.wiki, got)
     engine(out, args.app)
-    wrong = check(out)
-    if args.play:                                                       # after the check: that page makes its links itself
+    if args.play:
         shutil.copytree(args.play, out / "play")
-        page = out / "play" / "index.html"
-        page.write_text(page.read_text(encoding="utf-8").replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1), encoding="utf-8")
+    wrong = check(out)
     print(f"{len(list(out.rglob('*.html')))} pages, downloads of {got[0]}")
     if wrong:
         raise SystemExit("links that lead nowhere:\n" + "\n".join(wrong))

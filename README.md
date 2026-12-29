@@ -6,7 +6,7 @@ documentation of moprecont.
 | Address | What | Comes from |
 |---|---|---|
 | `/`, `/nl/` | The game, with a download per system | `texts.py`, the missions of [heatmind-game](https://github.com/Kwabratseur/heatmind-game), the newest release of moprecont |
-| `/play/` | The game in the browser, a test version: no page links to it yet | `tools/build_web.py` of heatmind-game |
+| `/play/` | The game in the browser, a test version | `tools/build_web.py` of heatmind-game |
 | `/wiki/` | The HeatMind wiki | [HeatMind.wiki](https://github.com/Kwabratseur/HeatMind/wiki): edit it there |
 | `/moprecont/` | Documentation of the engine | README and `docs/` of moprecont |
 
