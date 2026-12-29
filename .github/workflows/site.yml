@@ -1,0 +1,43 @@
+# Builds the site and puts it on GitHub Pages: after a change here, and every night for a new release or a changed wiki.
+name: site
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: |
+          pip install -q -r requirements.txt
+          git clone -q --depth 1 https://github.com/Kwabratseur/HeatMind.wiki.git ../wiki
+          git clone -q --depth 1 https://github.com/Kwabratseur/moprecont.git ../app
+          git clone -q --depth 1 https://github.com/Kwabratseur/heatmind-game.git ../game
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python build.py --wiki ../wiki --app ../app --game ../game --out _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: pages
+        uses: actions/deploy-pages@v4

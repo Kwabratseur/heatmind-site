@@ -1,0 +1,10 @@
+<svg viewBox="0 0 110 100" aria-hidden="true"><path class="staart" d="M82 88c16 2 24-8 20-22-1-5-7-4-6 0 2 8-3 12-12 11z" fill="#c9703c"/>
+    <g class="bol"><path d="M14 92c-4-22 8-38 36-38s42 16 38 38c-1 4-73 4-74 0z" fill="#e08a4f"/><path d="M76 62l7 5M80 72l7 2M27 60l-7 5M20 72l-6 2" stroke="#b9602f" stroke-width="3.4" stroke-linecap="round"/><path d="M34 93c0-7 12-7 12 0M54 93c0-7 12-7 12 0" fill="#f6dcc3"/>
+    <g class="sjaal alleen"><path d="M26 64c10 9 38 9 48 0l2 8c-12 9-40 9-52 0z" fill="#7fc4d6"/><path d="M62 72l10 0 3 17-10 1z" fill="#6bb0c3"/></g>
+    <g class="oor"><path d="M21 30L24 5l19 13z" fill="#e08a4f"/><path d="M79 30L76 5 57 18z" fill="#e08a4f"/><path d="M27 21l1-9 8 6zM73 21l-1-9-8 6z" fill="#f3b9a0"/></g>
+    <path d="M50 13c22 0 33 13 33 28S69 67 50 67 17 56 17 41s11-28 33-28z" fill="#e08a4f"/><path d="M50 14v9M42 15l1 7M58 15l-1 7" stroke="#b9602f" stroke-width="3.2" stroke-linecap="round"/><path d="M50 47c11 0 17 5 17 11s-8 9-17 9-17-3-17-9 6-11 17-11z" fill="#f6dcc3"/>
+    <g class="oog"><path d="M26 38c5-3 13-2 17 4-4 5-14 5-17-4zM74 38c-5-3-13-2-17 4 4 5 14 5 17-4z" fill="#ffe08a"/><ellipse cx="36" cy="41" rx="2.2" ry="3.6" fill="#26201c"/><ellipse cx="64" cy="41" rx="2.2" ry="3.6" fill="#26201c"/><path class="wenk" d="M23 33l21 7M77 33l-21 7" stroke="#8d4420" stroke-width="4.6" stroke-linecap="round"/></g>
+    <path class="dicht alleen" d="M27 41c4 4 11 4 15 0M73 41c-4 4-11 4-15 0" stroke="#8d4420" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <path d="M46 49h8l-4 4z" fill="#c4574a"/><path class="chagrijn" d="M41 61c3-5 6-5 9-5s6 0 9 5" stroke="#6b3519" stroke-width="2.8" fill="none" stroke-linecap="round"/><path class="blij alleen" d="M41 57c3 5 6 4 9 0 3 4 6 5 9 0" stroke="#6b3519" stroke-width="2.8" fill="none" stroke-linecap="round"/><path class="tong alleen" d="M43 57h14c0 12-14 12-14 0z" fill="#e8786b"/>
+    <path d="M29 53l-15-3M29 57l-15 3M71 53l15-3M71 57l15 3" stroke="#f6dcc3" stroke-width="1.6" stroke-linecap="round"/></g>
+    <text class="zzz alleen" x="84" y="20" fill="#f8f0e2" font-size="20" font-weight="800">z z</text></svg>
