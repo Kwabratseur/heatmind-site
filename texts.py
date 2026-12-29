@@ -33,4 +33,9 @@ T = {
     "foot": {"en": "Open source under the MIT license. This site sets no cookies and counts nobody.", "nl": "Open source onder de MIT-licentie. Deze site zet geen cookies en telt niemand."},
     "alt1": {"en": "The simulated house of mission 1.1 with the temperature of every room", "nl": "Het gesimuleerde huis van missie 1.1 met de temperatuur van elke kamer"},
     "alt2": {"en": "Mission 3.2: choosing what the battery does in each part of the day", "nl": "Missie 3.2: kiezen wat de batterij in elk deel van de dag doet"},
+    # the wiki, which is in English
+    "getlab": {"en": "Download HeatMind Lab"},
+    "getha": {"en": "Install it in Home Assistant"},
+    "lab": {"en": "Try it on your own computer first"},
+    "lab1": {"en": "HeatMind Lab is an app of its own: a simulated house with the same engine that controls yours. It needs no Home Assistant and changes nothing in your house."},
 }

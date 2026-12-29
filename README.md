@@ -28,10 +28,12 @@ python build.py --wiki ../HeatMind.wiki --app ../moprecont --game ../heatmind-ga
 python -m http.server -d _site
 ```
 
-## Under your own address, behind HAProxy
+## Under your own address, behind a proxy
 
 All links are relative, so a proxy in front of GitHub Pages is enough. Leave *Custom domain* in the settings of Pages empty:
 with a domain there, GitHub sends every request back to the proxy.
+
+HAProxy:
 
 ```haproxy
 resolvers dns
@@ -42,6 +44,20 @@ backend heatmind_site
     http-request replace-path ^/(.*) /heatmind-site/\1
     http-response replace-header Location ^https?://kwabratseur\.github\.io/heatmind-site/(.*) /\1
     server pages kwabratseur.github.io:443 ssl verify required ca-file /etc/ssl/certs/ca-certificates.crt sni str(kwabratseur.github.io) check check-sni kwabratseur.github.io resolvers dns init-addr last,libc,none
+```
+
+nginx. In Nginx Proxy Manager this is the whole text for *Custom Nginx Configuration* of the proxy host; fill in `https`,
+`kwabratseur.github.io` and port `443` as the place to forward to:
+
+```nginx
+location / {
+    proxy_pass https://kwabratseur.github.io/heatmind-site/;
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+    proxy_set_header Host kwabratseur.github.io;
+    proxy_redirect https://kwabratseur.github.io/heatmind-site/ /;
+    proxy_redirect http://kwabratseur.github.io/heatmind-site/ /;
+}
 ```
 
 MIT license; the font Figtree has its own (`static/font/LICENSE.txt`).

@@ -92,11 +92,19 @@ def doc_page(title, nav, body, here):
     bar = "".join(f'<a href="../{u}"{" aria-current=page" if u.startswith(here) else ""}>{n}</a>' for u, n in (("wiki/index.html", "HeatMind"), ("moprecont/index.html", "moprecont")))
     return shell(f"{title} · {'HeatMind' if here == 'wiki' else 'moprecont'}", plain(body)[:150], f"""<header class="top"><b><a href="../index.html">Keep the cat warm</a></b>{bar}</header>
 <div class="doc"><nav aria-label="Pages"><input id="zoek" type="search" placeholder="Search" aria-label="Search these pages"><ul id="vond" aria-live="polite"></ul><details id="menu" open><summary>All pages</summary>{nav}</details></nav>
-<main>{body}</main></div>""", "../", script=SEARCH)
+<main>{body}</main></div>""", "../", script=SEARCH + (YOURS if "data-os" in body else ""))
 
 
-def section(out, here, pages, nav, link):
-    """pages: {file name without .html: (title, markdown)}"""
+def place(body, after, more):
+    """``more`` behind the first ``after``. A page that no longer has that place stops the build."""
+    found = re.search(after, body, re.S)
+    if not found:
+        raise SystemExit(f"the wiki changed: nothing looks like {after}")
+    return body[:found.end()] + more + body[found.end():]
+
+
+def section(out, here, pages, nav, link, extra=lambda name, body: body):
+    """pages: {file name without .html: (title, markdown)}; ``extra(name, html)`` may add to a page"""
     folder = out / here
     folder.mkdir()
     index = []
@@ -104,13 +112,14 @@ def section(out, here, pages, nav, link):
         body = render(text, link)
         if not re.search(r"<h1[ >]", body):
             body = f"<h1>{e(title)}</h1>{body}"
+        body = extra(name, body)
         menu = nav.replace(f'href="{name}.html"', f'href="{name}.html" aria-current="page"')
         (folder / f"{name}.html").write_text(doc_page(title, menu, body, here), encoding="utf-8")
         index.append({"t": title, "u": f"{name}.html", "x": plain(body)})
     (folder / "search.json").write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
 
 
-def wiki(out, source):
+def wiki(out, source, got):
     files = {p.stem: p.read_text(encoding="utf-8") for p in sorted(source.glob("*.md")) if not p.stem.startswith("_")}
     site = f"https://github.com/{SITE['wiki_repo']}"
 
@@ -128,8 +137,19 @@ def wiki(out, source):
         first = re.search(r"^# (.+)$", text, re.M)
         return plain(MD.renderInline(first[1])) if first else name.replace("-", " ")
 
+    def downloads(name, body):
+        """The app stands on the first page and on its own page: buttons under the title, and the packages for every system."""
+        if name == "index":
+            block = f'<section class="haal" id="download"><h2>{e(T["lab"]["en"])}</h2><p>{e(T["lab1"]["en"])}</p>{packages("en", got)}</section>'
+            row = f'<div class="row"><a class="btn" href="#download">{e(T["getlab"]["en"])}</a><a class="btn soft" href="Setup-guide.html">{e(T["getha"]["en"])}</a></div>'
+            return place(place(body, r"</h1>", row), r'(?=<h2 id="see-what-it-does")', block)
+        if name == "HeatMind-Lab":
+            row = f'<div class="row"><a class="btn" href="#install">{e(T["getlab"]["en"])}</a></div>'
+            return place(place(body, r"</h1>", row), r'<h2 id="install">.*?</h2>', f'<section class="haal">{packages("en", got)}</section>')
+        return body
+
     nav = render((source / "_Sidebar.md").read_text(encoding="utf-8"), link)
-    section(out, "wiki", {"index" if n == "Home" else n: (title(n, t), t) for n, t in files.items()}, nav, link)
+    section(out, "wiki", {"index" if n == "Home" else n: (title(n, t), t) for n, t in files.items()}, nav, link, downloads)
 
 
 def engine(out, source):
@@ -168,20 +188,33 @@ def release():
     raise SystemExit("no release has all packages")
 
 
-def front(lang, book, got):
-    t = {k: v[lang] for k, v in T.items()}
-    up, version, files, page = "" if lang == "en" else "../", *got
-    cat = f'<div class="poes">{(HERE / "static" / "cat.svg").read_text(encoding="utf-8")}</div>'
-    ready = SITE["game_in_download"]
+def packages(lang, got):
+    """The app for every system, with the sums."""
+    version, files, page = got
 
     def button(kind, name):
         return f'<a class="btn" href="{e(files[kind][0])}">{name}<small>{files[kind][1]} MB</small></a>'
 
-    systems = "".join(f'<section data-os="{os_}"><h3>{name}</h3>{"".join(button(k, n) for k, n in kinds)}<p>{e(t[os_])}</p></section>' for os_, name, kinds in (
+    systems = "".join(f'<section data-os="{os_}"><h3>{name}</h3>{"".join(button(k, n) for k, n in kinds)}<p>{e(T[os_][lang])}</p></section>' for os_, name, kinds in (
         ("windows", "Windows", [("exe", "Installer")]), ("mac", "macOS", [("dmg", "Disk image")]),
         ("linux", "Linux", [("AppImage", "AppImage"), ("deb", "Debian, Ubuntu"), ("rpm", "Fedora")])))
+    sums = T["sums"][lang].format(a=f'<a href="{e(files["SHA256SUMS"][0])}">', b="</a>", c=f'<a href="{e(page)}">', d="</a>", v=e(version.lstrip("v")))
+    return f'<div class="os">{systems}</div><p class="note">{sums}</p>'
+
+
+YOURS = """<script>
+{ const ua = navigator.userAgent, mine = /Windows/.test(ua) ? "windows" : /Macintosh/.test(ua) && !navigator.maxTouchPoints ? "mac" : /Linux|X11/.test(ua) && !/Android/.test(ua) ? "linux" : null;
+  for (const s of document.querySelectorAll("[data-os]")) if (s.dataset.os === mine) { s.className = "mine"; s.parentNode.prepend(s); } }
+</script>
+"""
+
+
+def front(lang, book, got):
+    t = {k: v[lang] for k, v in T.items() if lang in v}
+    up, version = "" if lang == "en" else "../", got[0]
+    cat = f'<div class="poes">{(HERE / "static" / "cat.svg").read_text(encoding="utf-8")}</div>'
+    ready = SITE["game_in_download"]
     chapters = "".join(f'<li><b>{c["id"]}</b><div><h3>{e(c["title"][lang])}</h3><p>{e(c["about"][lang])}</p></div></li>' for c in book["chapters"])
-    sums = t["sums"].format(a=f'<a href="{e(files["SHA256SUMS"][0])}">', b="</a>", c=f'<a href="{e(page)}">', d="</a>")
     other = f'<a href="{"nl/index.html" if lang == "en" else "../index.html"}" lang="{"nl" if lang == "en" else "en"}">{t["other"]}</a>'
     body = f"""<header class="top"><b>{t["title"]}</b><a href="{up}wiki/index.html">{t["docs"]}</a><a href="{up}moprecont/index.html">{t["engine"]}</a>{other}</header>
 <main>
@@ -189,16 +222,11 @@ def front(lang, book, got):
 <div class="shot">{cat}<div class="zegt">{t["says"]}</div><img src="{up}img/{lang}-play.webp" width="1700" height="996" alt="{t["alt1"]}"></div></section>
 <section class="band"><div class="two"><img src="{up}img/{lang}-battery.webp" width="1700" height="996" loading="lazy" alt="{t["alt2"]}"><div><h2>{t["learn"]}</h2><p>{t["learn1"]}</p><p>{t["learn2"]}</p></div></div></section>
 <section class="band deep" id="chapters"><h2>{t["chapters"]}</h2><ol class="ch">{chapters}</ol></section>
-<section class="band" id="download"><h2>{t["now" if ready else "soon"]}</h2><p>{t["now1" if ready else "soon1"].format(v=version.lstrip("v"))}</p><div class="os">{systems}</div><p class="note">{sums}</p></section>
+<section class="band" id="download"><h2>{t["now" if ready else "soon"]}</h2><p>{t["now1" if ready else "soon1"].format(v=version.lstrip("v"))}</p>{packages(lang, got)}</section>
 <section class="band"><h2>{t["more"]}</h2><div class="links"><p><a href="{up}wiki/index.html">HeatMind</a><br>{t["m1"]}</p><p><a href="{up}moprecont/index.html">moprecont</a><br>{t["m2"]}</p><p><a href="https://github.com/{SITE["game_repo"]}">heatmind-game</a><br>{t["m3"]}</p></div></section>
 </main>
 <footer><p>{t["foot"]}</p></footer>"""
-    script = """<script>
-{ const ua = navigator.userAgent, mine = /Windows/.test(ua) ? "windows" : /Macintosh/.test(ua) && !navigator.maxTouchPoints ? "mac" : /Linux|X11/.test(ua) && !/Android/.test(ua) ? "linux" : null;
-  for (const s of document.querySelectorAll("[data-os]")) if (s.dataset.os === mine) { s.className = "mine"; s.parentNode.prepend(s); } }
-</script>
-"""
-    return shell(t["title"], t["about"], body, up, lang, script=script)
+    return shell(t["title"], t["about"], body, up, lang, script=YOURS)
 
 
 # ------------------------------------------------------------------ all of it
@@ -235,7 +263,7 @@ def main():
     (out / "nl").mkdir()
     (out / "index.html").write_text(front("en", book, got), encoding="utf-8")
     (out / "nl" / "index.html").write_text(front("nl", book, got), encoding="utf-8")
-    wiki(out, args.wiki)
+    wiki(out, args.wiki, got)
     engine(out, args.app)
     wrong = check(out)
     print(f"{len(list(out.rglob('*.html')))} pages, downloads of {got[0]}")
