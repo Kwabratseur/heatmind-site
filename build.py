@@ -250,6 +250,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for name in ("wiki", "app", "game"):
         parser.add_argument(f"--{name}", type=Path, required=True, help=f"a checkout of the {name}")
+    parser.add_argument("--play", type=Path, help="the game for the browser, as made by tools/build_web.py of the game")
     parser.add_argument("--out", type=Path, default=HERE / "_site")
     args = parser.parse_args()
     out = args.out.resolve()
@@ -266,6 +267,10 @@ def main():
     wiki(out, args.wiki, got)
     engine(out, args.app)
     wrong = check(out)
+    if args.play:                                                       # after the check: that page makes its links itself
+        shutil.copytree(args.play, out / "play")
+        page = out / "play" / "index.html"
+        page.write_text(page.read_text(encoding="utf-8").replace("<head>", '<head>\n<meta name="robots" content="noindex">', 1), encoding="utf-8")
     print(f"{len(list(out.rglob('*.html')))} pages, downloads of {got[0]}")
     if wrong:
         raise SystemExit("links that lead nowhere:\n" + "\n".join(wrong))

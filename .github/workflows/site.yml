@@ -34,7 +34,10 @@ jobs:
           git clone -q --depth 1 https://github.com/Kwabratseur/heatmind-game.git ../game
       - env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python build.py --wiki ../wiki --app ../app --game ../game --out _site
+        run: |
+          pip install -q ../app
+          python ../game/tools/build_web.py --out ../play
+          python build.py --wiki ../wiki --app ../app --game ../game --play ../play --out _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
